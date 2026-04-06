@@ -576,20 +576,36 @@ if __name__ == '__main__':
     args.eval_metadata_file = os.path.join(args.all_data_dir, "ego4d_discovery_eval.csv")
 
     # Initialize dataloader
-    train_dataset = Ego4DDataset(args)
-    val_dataset = Ego4D_Discovery_Eval(args)
-
-    if args.distributed:
-        train_sampler = DistributedSampler(train_dataset)
-        val_sampler = DistributedSampler(val_dataset)
-    else:
+    if args.eval:
+        train_dataset = None
         train_sampler = None
-        val_sampler = None
+        train_loader = None
     
-    train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=args.batch_size, shuffle=(train_sampler is None), 
-                                               num_workers=13, pin_memory=True, sampler=train_sampler)
-    val_loader = torch.utils.data.DataLoader(val_dataset, batch_size=args.batch_size, shuffle=False, 
-                                             num_workers=13, pin_memory=True, sampler=val_sampler)
+        val_dataset = Ego4D_Discovery_Eval(args)
+        if args.distributed:
+            val_sampler = DistributedSampler(val_dataset, shuffle=False)
+            
+        else:
+            val_sampler = None
+    
+        val_loader = torch.utils.data.DataLoader(val_dataset, batch_size=args.batch_size, shuffle=False,
+                                                 num_workers=13, pin_memory=True, sampler=val_sampler)
+                                                 
+    else:
+        train_dataset = Ego4DDataset(args)
+        val_dataset = Ego4D_Discovery_Eval(args)
+    
+        if args.distributed:
+            train_sampler = DistributedSampler(train_dataset)
+            val_sampler = DistributedSampler(val_dataset, shuffle=False)
+        else:
+            train_sampler = None
+            val_sampler = None
+    
+        train_loader = torch.utils.data.DataLoader(train_dataset, batch_size=args.batch_size, shuffle=(train_sampler is None),
+                                                   num_workers=13, pin_memory=True, sampler=train_sampler)
+        val_loader = torch.utils.data.DataLoader(val_dataset, batch_size=args.batch_size, shuffle=False,
+                                                 num_workers=13, pin_memory=True, sampler=val_sampler)
 
     # Initialize optimizer
     params = [
